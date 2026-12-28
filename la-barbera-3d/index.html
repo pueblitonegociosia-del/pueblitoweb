@@ -15,6 +15,8 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="preload" href="alfa400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="three.module.min.js">
+<link rel="modulepreload" href="GLTFLoader.js">
+<link rel="modulepreload" href="BufferGeometryUtils.js">
 <style>
 @font-face{font-family:"Alfa Slab One";font-weight:400;font-display:swap;src:url(alfa400.woff2) format("woff2")}
 @font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(barlow600.woff2) format("woff2")}
@@ -121,7 +123,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}dialog h2{font-size:30px}dialog .btn
 <main id="inicio">
 <section class="historia" id="historia" aria-label="130 Barber Studio en 3D">
   <div class="escenario" id="escenario">
-    <img class="respaldo" src="silla.webp" alt="Silla de barbero clásica de cuero negro">
+    <img class="respaldo" loading="lazy" src="silla.webp" alt="Silla de barbero clásica de cuero negro">
     <canvas id="lienzo" aria-hidden="true"></canvas><div class="velo"></div>
     <div class="txt portada on"><h1>El estudio de Gee, en la calle Cuba.</h1><p>Barbera y estilista en Santiago</p></div>
     <a class="baja" id="baja" href="#resultados"><span>Baja y entra al estudio</span><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M6 6l14 13L34 6"/><path d="M6 23l14 13 14-13"/></svg></a>
