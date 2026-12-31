@@ -1,0 +1,17 @@
+import*as T from'three';import{GLTFLoader}from'./GLTFLoader.js';
+const g=document.querySelector('#g'),R=new T.WebGLRenderer({canvas:g,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const E=new T.Scene,C=new T.PerspectiveCamera(26,1,1,900);E.add(new T.HemisphereLight(0xe6f3ea,0x3a4d45,1.7));const S=new T.DirectionalLight(0xfff0dc,3.4);S.castShadow=true;S.shadow.mapSize.set(2048,2048);S.shadow.bias=-.0006;S.shadow.normalBias=.12;E.add(S,S.target);
+const buf=await new Response((await fetch('edificio.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),M=(await new GLTFLoader().parseAsync(buf,'')).scene;
+const K={x_losa:[0xf4f3ec,.7],x_muro:[0xe4e6de,.8],x_madera:[0xb9804f,.6],x_deck:[0xc49a72,.8],x_acera:[0x8fa598,.95],x_vidrio:[0x9cc2b4,.12]};
+const G={},mats={};M.updateMatrixWorld(true);
+for(const o of[...M.children]){if(!/^G_/.test(o.name))continue;G[o.name.slice(2)]=o;o.userData.y=o.position.y;o.traverse(m=>{if(!m.isMesh)return;const n=m.material.name,[c,r]=K[n]||K.x_muro;const q=new T.MeshStandardMaterial({color:c,roughness:r,side:T.DoubleSide});if(n=='x_vidrio'){q.transparent=true;q.opacity=.42;q.metalness=.2;q.depthWrite=false}m.material=q;m.castShadow=n!='x_vidrio';m.receiveShadow=true;m.userData.c=new T.Color(c);if(!m.geometry.attributes.normal)m.geometry.computeVertexNormals()})}
+const B=new T.Box3;for(let i=1;i<7;i++)B.expandByObject(G['P'+i]);const O=B.getCenter(new T.Vector3),Z=B.getSize(new T.Vector3),rad=Math.hypot(Z.x,Z.z)/2;const U=new T.Group;U.add(M);M.position.set(-O.x,0,-O.z);E.add(U);
+const suelo=new T.Mesh(new T.CircleGeometry(rad*1.5,96).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x2c423b,roughness:1}));suelo.position.y=-.25;suelo.receiveShadow=true;E.add(suelo);
+S.position.set(rad*.9,rad*1.6,rad*1.1);const k=S.shadow.camera;k.left=k.bottom=-rad*1.35;k.right=k.top=rad*1.35;k.near=1;k.far=rad*5;
+let yaw=.55,vy=0,mv=0,aba=0,vis=0,alt=0,al2=0,auto=1;const blanco=new T.Color(0xbfd5c4);
+const L=()=>{const w=g.clientWidth,h=g.clientHeight;R.setSize(w,h,false);C.aspect=w/h;const est=w/h<1.1;const d=rad*(est?Math.max(5.1,4.9/C.aspect):5.7);C.position.set(0,d*.36,d*.95);C.lookAt(0,est?9:13,0);if(est)C.clearViewOffset();else C.setViewOffset(w,h,-w*.17,-h*.02,w,h);C.updateProjectionMatrix();mueve()};
+function paso(){let q=0;const P=window.piso;for(let i=1;i<7;i++){const o=G['P'+i],d=o.userData.y+(P&&i>P?12:0)+(P&&i==P?.6:0),e=d-o.position.y;if(Math.abs(e)>.01){o.position.y+=e*.13;q=1}else o.position.y=d;o.traverse(m=>{if(!m.isMesh)return;const w=P==i?1:0,u=m.userData;u.a=(u.a||0)+(w-(u.a||0))*.15;if(Math.abs(w-u.a)>.01)q=1;m.material.emissive.set(0xc98d5b).multiplyScalar(u.a*.28)})}
+if(!aba){yaw+=vy;vy*=.94;if(Math.abs(vy)>.0004)q=1;if(auto){yaw+=.0016;q=1}}U.rotation.y=yaw;R.render(E,C);if(q&&vis)requestAnimationFrame(paso);else mv=0}
+window.mueve=()=>{if(!mv){mv=1;requestAnimationFrame(paso)}};let px;
+g.onpointerdown=e=>{aba=1;auto=0;px=e.clientX;g.setPointerCapture(e.pointerId)};g.onpointermove=e=>{if(!aba)return;vy=(e.clientX-px)*.006;px=e.clientX;yaw+=vy;mueve()};g.onpointerup=g.onpointercancel=()=>{aba=0;mueve()};
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)auto=0;new IntersectionObserver(e=>{vis=e[0].isIntersecting;vis&&mueve()}).observe(g);addEventListener('resize',L);L();g.dataset.listo=1;
