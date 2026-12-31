@@ -62,22 +62,30 @@ $('.op').innerHTML=EM.map((e,i)=>`<div${i?'':' class="ab"'}><button aria-expande
 $('.op').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.parentNode,a=d.classList.contains('ab');document.querySelectorAll('.op>div').forEach(x=>{x.classList.remove('ab');x.firstChild.setAttribute('aria-expanded',false)});if(!a){d.classList.add('ab');b.setAttribute('aria-expanded',true)}};
 $('#pis').innerHTML=PI.map((p,i)=>`<div class="pi" style="transition-delay:${i*50}ms"><b>${i+1}</b><span class="la">${p[0]}</span><span class="co2">${['Locales','Gimnasio'][i]||p[0]}</span></div>`).join('');
 const c=$('#c'),x=c.getContext('2d'),N=130,via=$('#via'),pis=[...document.querySelectorAll('.pi')],asc=$('.asc i'),som=$('.som'),nav=$('.nav'),T=[0,1,2,3].map(i=>$('#t'+i));
-let k,I,W,H,act=-1,des=0,cur=0,mov=0,ult='';
+let k,W,H,act=-1,des=0,cur=0,mov=0,ult='';
 const MP=[[0,0],[.08,3],[.3,32],[.46,58],[.62,73],[.78,98],[1,129]],mapa=p=>{for(let i=1;i<MP.length;i++)if(p<=MP[i][0]){const[a,b]=MP[i-1],[d,e]=MP[i];return b+(p-a)/(d-a)*(e-b)}return 129};
-function carga(){const K=k;I=[];const pon=(i,src)=>{const m=new Image;m.decoding='async';return new Promise(r=>{m.onload=()=>(m.decode?m.decode():Promise.resolve()).catch(()=>{}).then(()=>{if(src[0]=='b')URL.revokeObjectURL(src);if(K==k){I[i]=m;if(act<0||Math.abs(i-cur)<=Math.abs(act-cur)){act=-1;pide()}}r()});m.onerror=r;m.src=src})};
-const paq=async u=>{const r=(await fetch(u)).body.getReader();let b=new Uint8Array(1<<20),n=0,o=0;for(;;){const{done,value}=await r.read();if(K!=k){r.cancel();return}if(done)return;if(n+value.length>b.length){const z=new Uint8Array(Math.max(b.length,n-o+value.length)*2);z.set(b.subarray(o,n));n-=o;o=0;b=z}b.set(value,n);n+=value.length;while(n-o>=8){const d=new DataView(b.buffer,o,8),i=d.getUint32(0,true),l=d.getUint32(4,true);if(n-o<8+l)break;pon(i,URL.createObjectURL(new Blob([b.slice(o+8,o+8+l)],{type:'image/webp'})));o+=8+l}}};
+const F=260,PAQ={h:3,v:2};let BL=[],BM=new Map,pid=new Set,vis=-1,ini=null;
+const obr=[];try{const u=URL.createObjectURL(new Blob(['onmessage=async e=>{const{b,i,k}=e.data;try{const m=await createImageBitmap(b);postMessage({m,i,k},[m])}catch(x){postMessage({i,k})}}']));for(let j=0;j<3;j++){const w=new Worker(u);w.libre=1;w.onmessage=e=>{w.libre=1;llega(e.data)};w.onerror=()=>{w.libre=0;w.mal=1};obr.push(w)}}catch(e){}
+function llega({m,i,k:K}){pid.delete(i);if(K!=k){m&&m.close();return}if(m)BM.set(i,m);else BL[i]=null;limpia();pide()}
+const fijo=i=>i%26==0;
+function limpia(){const g=cur*2,max=k=='v'?34:38;if(BM.size<=max)return;[...BM.keys()].filter(i=>!fijo(i)).sort((a,b)=>Math.abs(b-g)-Math.abs(a-g)).slice(0,BM.size-max).forEach(i=>{BM.get(i).close();BM.delete(i)})}
+function busca(){const g=cur*2,d=des*2-g,s=d<-.5?-1:1;let mejor=-1,c0=1e9;for(let i=0;i<F;i++){if(!BL[i]||BM.has(i)||pid.has(i))continue;const e=(i-g)*s,q=fijo(i)?Math.min(12,Math.abs(e)*.5):e>=-1?(e<13?e:1e9):(e>-5?6-e:1e9);if(q<c0){c0=q;mejor=i}}return mejor}
+function trabaja(){for(;;){const w=obr.find(o=>o.libre&&!o.mal);if(!w&&(obr.some(o=>!o.mal)||pid.size>2))return;const i=busca();if(i<0)return;pid.add(i);if(w){w.libre=0;w.postMessage({b:BL[i],i,k})}else{const K=k;createImageBitmap(BL[i]).then(m=>llega({m,i,k:K}),()=>llega({i,k:K}))}}}
+function carga(){const K=k;BM.forEach(m=>m.close());BM=new Map;pid=new Set;BL=[];vis=-1;ini=null;const m=new Image;m.onload=()=>{if(K==k){ini=m;pide()}};m.src=K+'.webp';
+const paq=async u=>{const r=(await fetch(u)).body.getReader();let b=new Uint8Array(1<<20),n=0,o=0;for(;;){const{done,value}=await r.read();if(K!=k){r.cancel();return}if(done)return;if(n+value.length>b.length){const z=new Uint8Array(Math.max(b.length,n-o+value.length)*2);z.set(b.subarray(o,n));n-=o;o=0;b=z}b.set(value,n);n+=value.length;while(n-o>=8){const d=new DataView(b.buffer,o,8),i=d.getUint32(0,true),l=d.getUint32(4,true);if(n-o<8+l)break;BL[i]=new Blob([b.slice(o+8,o+8+l)],{type:'image/webp'});o+=8+l;pide()}}};
 const otra=async(u,t=3)=>{try{await paq(u)}catch(e){if(t&&K==k){await new Promise(r=>setTimeout(r,1200));return otra(u,t-1)}}};
-pon(0,K+'.webp').then(()=>arr(async()=>{await otra(K+'0.bin');if(K=='h'&&K==k)await otra('h1.bin')}))}
+arr(async()=>{for(let j=0;j<PAQ[K]&&K==k;j++)await otra(K+j+'.bin?2')})}
 const arr=f=>{document.readyState=='complete'?f():addEventListener('load',f,{once:true})};
-function med(){const d=Math.min(devicePixelRatio||1,1.6);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);const q=W/H<.85?'v':'h';if(q!=k){k=q;carga()}act=-1;pide()}
+function med(){W=c.clientWidth;H=c.clientHeight;const d=Math.min(devicePixelRatio||1,1.6,1600/Math.max(W,H));c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);const q=W/H<.85?'v':'h';if(q!=k){k=q;carga()}act=-1;pide()}
 let cx,cy,cw,ch;const oc=document.createElement('canvas');oc.width=5;oc.height=1;const ox=oc.getContext('2d');
-function pinta(){let i=Math.round(cur),j=0;while(j<N&&!I[i-j]&&!I[i+j])j++;const n=I[i-j]?i-j:I[i+j]?i+j:-1;
-if(k=='v'){cw=W;ch=W*16/9;if(ch<H*.86){ch=H*.86;cw=ch*9/16}cx=(W-cw)/2;cy=H-ch+ch*.13}else{const s=Math.max(W/16,H/9);cw=16*s;ch=9*s;cx=(W-cw)*.5;cy=(H-ch)/2}
-if(n>=0&&n!=act){act=n;const m=I[n];if(cy>0){ox.drawImage(m,0,0,m.width,3,0,0,5,1);x.drawImage(oc,0,0,5,1,0,0,W,cy+2)}x.drawImage(m,cx,cy,cw,ch)}
+const cerca=i=>{for(let j=0;j<F;j++){if(BM.has(i-j))return i-j;if(BM.has(i+j))return i+j}return -1};
+function dibuja(m,al){x.globalAlpha=al;if(cy>0){ox.drawImage(m,0,0,m.width,3,0,0,5,1);x.drawImage(oc,0,0,5,1,0,0,W,cy+2)}x.drawImage(m,cx,cy,cw,ch);x.globalAlpha=1}
+function pinta(){if(k=='v'){cw=W;ch=W*16/9;if(ch<H*.86){ch=H*.86;cw=ch*9/16}cx=(W-cw)/2;cy=H-ch+ch*.13}else{const s=Math.max(W/16,H/9);cw=16*s;ch=9*s;cx=(W-cw)*.5;cy=(H-ch)/2}
+const g=Math.min(F-1,cur*2),lo=Math.floor(g),fr=g-lo;let v0=g;if(BM.has(lo)){if(fr<.02||BM.has(lo+1)){if(vis!=g||act<0){dibuja(BM.get(lo),1);if(fr>=.02)dibuja(BM.get(lo+1),fr)}}else{v0=lo;if(vis!=lo||act<0)dibuja(BM.get(lo),1)}}else{const n=cerca(Math.round(g));if(n<0){v0=0;if(ini)dibuja(ini,1);else v0=-1}else{v0=n;if(vis!=n||act<0)dibuja(BM.get(n),1)}}vis=v0;act=v0;
 const f=cur,v=f<11?0:f>19&&f<37?1:f>50&&f<77?2:f>112?3:-1;T.forEach((t,a)=>t.classList.toggle('on',a==v));som.classList.toggle('h',f<16);som.classList.toggle('on',v>=0);
-document.body.classList.toggle('cla',k=='v'?f<17:f<24);const lab=f>49&&f<78;const P=PUNTOS[k][Math.max(0,Math.min(129,n<0?i:n))];pis.forEach((e,a)=>{e.classList.toggle('on',lab);if(P)e.style.transform=`translate(${cx+P[a*2]/1000*cw}px,${cy+P[a*2+1]/1000*ch}px) translateY(-50%)`});
+document.body.classList.toggle('cla',k=='v'?f<17:f<24);const lab=f>49&&f<78;const pv=Math.max(0,vis)/2,p0=Math.min(129,Math.floor(pv)),A=PUNTOS[k][p0],Bp=PUNTOS[k][Math.min(129,p0+1)],pf=pv-p0,P=A.map((n,i)=>n+(Bp[i]-n)*pf);pis.forEach((e,a)=>{e.classList.toggle('on',lab);if(P)e.style.transform=`translate(${cx+P[a*2]/1000*cw}px,${cy+P[a*2+1]/1000*ch}px) translateY(-50%)`});
 const a=f/129;asc.style.transform=`translateY(${-200*a}px)`;asc.textContent=1+Math.min(5,Math.floor(a*6))}
-function paso(){const r=via.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/(r.height-innerHeight)));des=mapa(p);nav.classList.toggle('f',r.bottom<70);cur+=(des-cur)*.16;if(Math.abs(des-cur)<.02)cur=des;pinta();if(cur!=des)requestAnimationFrame(paso);else mov=0}
+let ta=0;function paso(t){const dt=Math.min(50,ta?t-ta:16.7);ta=t;const r=via.getBoundingClientRect(),p=Math.max(0,Math.min(1,-r.top/(r.height-innerHeight)));des=Math.round(mapa(p)*2)/2;nav.classList.toggle('f',r.bottom<70);cur+=(des-cur)*(1-Math.exp(-dt/85));if(Math.abs(des-cur)<.03)cur=des;pinta();trabaja();if(cur!=des)requestAnimationFrame(paso);else{mov=0;ta=0}}
 function pide(){if(!mov){mov=1;requestAnimationFrame(paso)}}
 addEventListener('scroll',pide,{passive:true});addEventListener('resize',med);med();
 $('.bt').innerHTML='<button class="td" aria-pressed="true">Todo</button>'+PI.map((_,i)=>`<button aria-pressed="false" aria-label="Piso ${i+1}">${i+1}</button>`).join('');
